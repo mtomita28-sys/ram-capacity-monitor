@@ -1,0 +1,40 @@
+name: RAM page access test
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Install browser dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Check RAM page
+        run: |
+          python - <<'PY'
+          import asyncio
+          from playwright.async_api import async_playwright
+
+          async def main():
+              async with async_playwright() as p:
+                  browser = await p.chromium.launch()
+                  page = await browser.new_page()
+                  try:
+                      await page.goto('https://ram888.net/ja', wait_until='domcontentloaded', timeout=60000)
+                      await page.wait_for_timeout(10000)
+                      el = await page.query_selector('.team-bonus-cont.remaining-capacity-cont')
+                      if el:
+                          print('RAM_TARGET_FOUND')
+                          print((await el.inner_text()).strip())
+                      else:
+                          print('RAM_TARGET_NOT_FOUND')
+                  except Exception as e:
+                      print('PAGE_ACCESS_ERROR:', type(e).__name__)
+                  finally:
+                      await browser.close()
+
+          asyncio.run(main())
+          PY
